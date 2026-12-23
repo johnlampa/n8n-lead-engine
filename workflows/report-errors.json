@@ -1,0 +1,71 @@
+{
+  "id": "reportErrors0000",
+  "name": "Report errors",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "eb237f01-eebb-5f9f-9aa6-75fc7ffa1982",
+      "name": "Any workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#leads"
+        },
+        "messageType": "text",
+        "text": "=:x: *{{ $json.workflow.name }}* stopped at *{{ $json.execution?.lastNodeExecuted ?? 'the start' }}*\n{{ String(($json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'Unknown error').slice(0, 500)).replace(/</g, '‹').replace(/>/g, '›') }}\nRun {{ $json.execution?.id ?? 'unknown' }}. Check what already happened before running it again.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "mrkdwn": true,
+          "unfurl_links": false
+        }
+      },
+      "id": "197ae7c0-a19d-53e5-b176-67f8e7614281",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        220,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "slackApi": {
+          "id": "slackBot00000000",
+          "name": "Slack"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Any workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}

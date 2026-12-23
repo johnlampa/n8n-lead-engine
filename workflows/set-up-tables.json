@@ -1,0 +1,374 @@
+{
+  "id": "setUpTables00000",
+  "name": "Set up tables",
+  "nodes": [
+    {
+      "parameters": {
+        "events": [
+          "init",
+          "activate",
+          "update"
+        ]
+      },
+      "id": "456e7e6d-82c1-501b-98b4-1b146e9be8c5",
+      "name": "When published or started",
+      "type": "n8n-nodes-base.n8nTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "leads",
+        "columns": {
+          "column": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "name": "phone",
+              "type": "string"
+            },
+            {
+              "name": "message",
+              "type": "string"
+            },
+            {
+              "name": "message_key",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "intent",
+              "type": "string"
+            },
+            {
+              "name": "priority",
+              "type": "string"
+            },
+            {
+              "name": "score",
+              "type": "number"
+            },
+            {
+              "name": "summary",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "4b9042aa-2d85-5ed1-843c-f8378c68814a",
+      "name": "Create leads",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "listings",
+        "columns": {
+          "column": [
+            {
+              "name": "reference",
+              "type": "string"
+            },
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "city",
+              "type": "string"
+            },
+            {
+              "name": "bedrooms",
+              "type": "number"
+            },
+            {
+              "name": "rent",
+              "type": "number"
+            },
+            {
+              "name": "available_from",
+              "type": "string"
+            },
+            {
+              "name": "available",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "40de299c-aa67-57fe-b15a-c01ed78c2b3f",
+      "name": "Create listings",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "listings"
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "id": "9ddbfade-dd1d-537c-89c9-499470b6911c",
+      "name": "Any listings yet?",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0",
+              "leftValue": "={{ !$json.reference }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f1dbffc8-c9b2-51e5-94f7-a8e7504d0313",
+      "name": "Is it empty?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const from = (days) => $now.plus({ days }).toFormat('MMMM d, yyyy');\n\nreturn [\n  ['NG-1001', 'Maple Court studio', 'Austin', 0, 1150, from(0)],\n  ['NG-1002', 'Eastside Lofts 1B', 'Austin', 1, 1475, from(7)],\n  ['NG-1003', 'Barton Ridge 2B', 'Austin', 2, 1795, from(14)],\n  ['NG-1004', 'Mueller Row townhome', 'Austin', 3, 2650, from(21)],\n  ['NG-1005', 'Old Settlers 2B', 'Round Rock', 2, 1590, from(0)],\n  ['NG-1006', 'Brushy Creek house', 'Round Rock', 4, 2895, from(7)],\n  ['NG-1007', 'Falcon Pointe 3B', 'Pflugerville', 3, 2150, from(14)],\n  ['NG-1008', 'Lakeline 1B', 'Cedar Park', 1, 1395, from(21)],\n  ['NG-1009', 'Whitestone house', 'Cedar Park', 3, 2350, from(0)],\n  ['NG-1010', 'Blue Hole cottage', 'Georgetown', 2, 1680, from(7)],\n].map(([reference, title, city, bedrooms, rent, available_from]) => ({\n  json: { reference, title, city, bedrooms, rent, available_from, available: true },\n}));\n"
+      },
+      "id": "52897bd0-c1af-5d2a-82d2-37c62cce7c0b",
+      "name": "Sample listings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "listings"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "reference": "={{ $json.reference }}",
+            "title": "={{ $json.title }}",
+            "city": "={{ $json.city }}",
+            "bedrooms": "={{ $json.bedrooms }}",
+            "rent": "={{ $json.rent }}",
+            "available_from": "={{ $json.available_from }}",
+            "available": "={{ $json.available }}"
+          },
+          "schema": [
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "bedrooms",
+              "displayName": "bedrooms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rent",
+              "displayName": "rent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "available_from",
+              "displayName": "available_from",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "available",
+              "displayName": "available",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1b412d00-ece6-5ff8-8e62-f05a9bdb37ee",
+      "name": "Add listings",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "When published or started": {
+      "main": [
+        [
+          {
+            "node": "Create leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create leads": {
+      "main": [
+        [
+          {
+            "node": "Create listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create listings": {
+      "main": [
+        [
+          {
+            "node": "Any listings yet?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any listings yet?": {
+      "main": [
+        [
+          {
+            "node": "Is it empty?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it empty?": {
+      "main": [
+        [
+          {
+            "node": "Sample listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample listings": {
+      "main": [
+        [
+          {
+            "node": "Add listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}

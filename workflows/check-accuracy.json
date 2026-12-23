@@ -1,0 +1,264 @@
+{
+  "id": "checkAccuracy000",
+  "name": "Check accuracy",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "53aa78c3-4081-554a-a990-62bf642a0ad0",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/setup/evals/leads.json",
+        "options": {}
+      },
+      "id": "26a36973-cbad-5158-a6d5-9ca837b14ba1",
+      "name": "Read the examples",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "options": {}
+      },
+      "id": "5a47249b-29f3-536c-9d95-87f40d7c3606",
+      "name": "Parse",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "id": "91b47331-ba65-54cf-9bbd-890ee58a70cf",
+      "name": "One item each",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "5fc9ccc0-ab96-51ed-bb16-5e70e868a230",
+      "name": "One at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "qualifyMessage00"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message": "={{ $json.message }}",
+            "model": "gemini-3.5-flash-lite"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "d0ac094a-b04b-5083-84b8-1b6499953c34",
+      "name": "Qualify message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1000,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { message, expected } = $('One at a time').first().json;\nconst got = $input.first().json;\nconst defaults = { urgent: false, timeframe: 'unknown' };\nconst wrong = ['intent', 'budget', 'bedrooms', 'city', 'timeframe', 'urgent']\n  .filter((field) => got[field] !== (expected[field] ?? defaults[field] ?? null))\n  .map((field) => ({ field, expected: expected[field] ?? defaults[field] ?? null, got: got[field] }));\n\nreturn [{ json: { message, answered: got.ai_ok, wrong } }];\n"
+      },
+      "id": "202bfbfc-f086-543d-a5e6-afee317911b4",
+      "name": "Compare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 4,
+        "unit": "seconds"
+      },
+      "id": "295d4916-74b4-5489-be9d-a8e17a77b795",
+      "name": "Stay under the rate limit",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1400,
+        120
+      ],
+      "webhookId": "accuracy-wait"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $input.all().map((item) => item.json);\nconst answered = results.filter((result) => result.answered);\nconst share = (field) => {\n  const right = answered.filter((result) => !result.wrong.some((miss) => miss.field === field)).length;\n  return `${right}/${answered.length}`;\n};\n\nreturn [{\n  json: {\n    examples: results.length,\n    ai_failed: results.length - answered.length,\n    correct: Object.fromEntries(['intent', 'budget', 'bedrooms', 'city', 'timeframe', 'urgent'].map((field) => [field, share(field)])),\n    misses: answered.filter((result) => result.wrong.length).map(({ message, wrong }) => ({ message, wrong })),\n  },\n}];\n"
+      },
+      "id": "df61d4a7-07bf-5935-896c-b7937826bf1e",
+      "name": "Add up",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        -100
+      ]
+    }
+  ],
+  "connections": {
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Read the examples",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the examples": {
+      "main": [
+        [
+          {
+            "node": "Parse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse": {
+      "main": [
+        [
+          {
+            "node": "One item each",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item each": {
+      "main": [
+        [
+          {
+            "node": "One at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One at a time": {
+      "main": [
+        [
+          {
+            "node": "Add up",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Qualify message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qualify message": {
+      "main": [
+        [
+          {
+            "node": "Compare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare": {
+      "main": [
+        [
+          {
+            "node": "Stay under the rate limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stay under the rate limit": {
+      "main": [
+        [
+          {
+            "node": "One at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}
