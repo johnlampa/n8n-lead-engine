@@ -17,6 +17,8 @@ Northgate Rentals, its listings and every lead are fictional.
 5. AI drafts a reply and posts it to Slack with the original message and the score.
 6. A person opens the review form, edits the reply, and sends or declines it.
 
+![A drafted reply in Slack](docs/slack.png)
+
 ![Reviewing a reply](docs/review.png)
 
 Off-topic and unclear messages skip the draft and go to a person. Emergencies are flagged by keywords as well as by AI, so either one is enough.
@@ -87,7 +89,7 @@ I would start a client here and move to code when the rules or the volume outgro
 
 ## Limits
 
-- Slack and HubSpot were tested with local stand-ins that record each request, not live accounts.
+- The main path was tested in a real Slack workspace with made-up inquiries. HubSpot, and the failure cases above, were tested with local stand-ins that record each request.
 - The review form doesn't record who approved a reply.
 - Listings live in an n8n table. A real team would sync them from their property system.
 - Lead details stay in n8n's tables and run history. Set a retention period before using real data.
